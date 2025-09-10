@@ -1,0 +1,51 @@
+name: vs2df
+_target_: strhub.models.vs2df.system.VS2DF
+
+# Data
+img_size: [32, 128]
+patch_size: [4, 8]
+max_label_length: 25
+
+#PLMDecoder Architecture
+embed_dim: 384
+enc_num_heads: 6
+enc_mlp_ratio: 4
+enc_depth: 12
+dec_num_heads: 12
+dec_mlp_ratio: 4
+dec_depth: 1
+
+# CCDecoder Architecture
+CCDecoder_num_layers: 6
+CCDecoder_num_heads: 12
+CCDecoder_mlp_ratio: 4
+num_conv_layers: 0
+conv_kernel_size: 3
+
+
+# SVTRv2LNConvTwo33 Parameters
+depths: [6, 6, 6]
+dims: [128, 256, 384]
+mixer: [['Conv','Conv','Conv','Conv','Conv','Conv'], ['Conv','Conv','FGlobal','Global','Global','Global'], ['Global','Global','Global','Global','Global','Global']]
+# 第一阶段：全 Conv ; 第二阶段：偏 Conv ; 第三阶段：全 Global
+local_k: [[5, 5], [5, 5], [-1, -1]]  #控制 Conv 层的卷积核大小  -1 表示非 Conv 层（如 Global 或 FGlobal）。
+sub_k: [[1, 1], [2, 1], [1, 1]] #控制下采样（SubSample2D 或 SubSample1D）的步幅（[height, width]
+num_heads: [4, 8, 12]  # 降低 heads，适配 12 层  #Transformer（Global 或 FGlobal）的注意力头数，每阶段对应一个值，与 dims 相关（dim 需被 num_heads 整除）。
+use_pos_embed: False  #是否在 POPatchEmbed 中添加位置编码（ADDPosEmbed）。当前为 False，表示不使用。
+last_stage: False  #是否添加 LastStage（线性层 + Dropout），用于直接输出分类结果。当前为 False
+num_convs: [[2, 2, 2, 2, 2, 2], [2, 2, 2, 2, 2, 2], [2, 2, 2, 2, 2, 2]]  #每层 ConvBlock 的卷积层数（nn.Conv2d 数量），对应 mixer 中的 Conv 层。
+kernel_sizes: [[3, 3, 3, 3, 3, 3], [3, 3, 3, 3, 3, 3], [3, 3, 3, 3, 3, 3]]  #ConvBlock 中卷积核大小（kernel_size），对应 mixer 中的 Conv 层。
+
+# Training
+lr: 5e-5 #stage1:5e-5  stage2:2e-5  stage3:1e-5
+perm_num: 6
+perm_forward: true
+perm_mirrored: true
+dropout: 0.2 
+train_stage: stage3 #stage1:PLMDecoder  stage2:CCDecoder  stage3:fusion
+temp: 1.0 # 温度参数
+kl_weight_z1: 0.3  # PLMDecoder分支KL损失权重
+kl_weight_z2: 0.2  # CCDecoder分支KL损失权重
+
+# Decoding mode (test)
+decode_ar: true

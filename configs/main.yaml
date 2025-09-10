@@ -1,0 +1,55 @@
+defaults:
+  - _self_
+  - model: vs2df
+  - charset: 33_full
+  - dataset: real
+
+model:
+  _convert_: all
+  img_size: [ 32, 128 ]  # [ height, width ]
+  max_label_length: 25
+  # The ordering in charset_train matters. It determines the token IDs assigned to each character.
+  charset_train: ???
+  # For charset_test, ordering doesn't matter.
+  charset_test: "ژفۆجخۋھگغچېزڭۈبپوسشدكميئۇقترنلەاى"
+  batch_size: 256
+  weight_decay: 0.0
+  warmup_pct: 0.075
+
+data:
+  _target_: strhub.data.module.SceneTextDataModule
+  root_dir: /home/a942698/code/data
+  train_dir: ???
+  batch_size: ${model.batch_size}
+  img_size: ${model.img_size}
+  charset_train: ${model.charset_train}
+  charset_test: ${model.charset_test}
+  max_label_length: ${model.max_label_length}
+  remove_whitespace: true
+  normalize_unicode: true
+  augment: true
+  num_workers: 30
+
+trainer:
+  _target_: pytorch_lightning.Trainer
+  _convert_: all
+  val_check_interval: 0.1
+  #max_steps: 169680  # 20 epochs x 8484 steps (for batch size = 384, real data)
+  max_epochs: 5
+  gradient_clip_val: 1.0
+  accelerator: gpu
+  devices: 1
+
+
+ckpt_path: null
+pretrained: null
+stage1_ckpt_path: null #/home/a942698/code/啊上传github/outputs/vs2df/2025-09-10_18-19-35/checkpoints/epoch=2-step=3-val_accuracy=0.0000-val_NED=7.4844.ckpt
+stage2_ckpt_path: /home/a942698/code/啊上传github/outputs/vs2df/2025-09-10_18-21-23/checkpoints/epoch=2-step=3-val_accuracy=0.0000-val_NED=11.4298.ckpt
+
+hydra:
+  output_subdir: config
+  run:
+    dir: outputs/${model.name}/${now:%Y-%m-%d}_${now:%H-%M-%S}
+  sweep:
+    dir: multirun/${model.name}/${now:%Y-%m-%d}_${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}
